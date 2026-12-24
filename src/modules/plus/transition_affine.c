@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "interp.h"
+#include "simd_kernels.h"
 
 #define MLT_AFFINE_MAX_DIMENSION (16000)
 
@@ -353,7 +354,7 @@ static int sliced_proc(int id, int index, int jobs, void *cookie)
         uint8_t *b_image = (uint8_t *) ctx.b_image;
         interpp32 interp = interpNN_b32;
         if (ctx.type == interp_bl) {
-            interp = interpBL_b32;
+            interp = simd_interp_bilinear_available() ? simd_interpBL_b32 : interpBL_b32;
         } else if (ctx.type == interp_bc) {
             interp = interpBC_b32;
         }

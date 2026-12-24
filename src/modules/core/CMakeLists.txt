@@ -39,6 +39,7 @@ add_library(mltcore MODULE
   producer_loader.c
   producer_melt.c
   producer_noise.c
+  simd_kernels.c
   producer_timewarp.c
   producer_tone.c
   transition_composite.c

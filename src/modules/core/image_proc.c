@@ -17,6 +17,7 @@
  */
 
 #include "image_proc.h"
+#include "simd_kernels.h"
 
 #include <framework/mlt_log.h>
 #include <framework/mlt_slices.h>
@@ -48,6 +49,15 @@ static int blur_h_proc_rgba(int id, int index, int jobs, void *data)
         radius = desc->src->width / 2;
     }
     double diameter = (radius * 2) + 1;
+
+    if (simd_blur_h(desc->src->planes[0],
+                    desc->dst->planes[0],
+                    desc->src->width,
+                    radius,
+                    slice_line_start,
+                    slice_line_end,
+                    0))
+        return 0;
 
     for (y = slice_line_start; y < slice_line_end; y++) {
         uint8_t *first = desc->src->planes[0] + (y * linesize);
@@ -127,7 +137,16 @@ static int blur_v_proc_rgba(int id, int index, int jobs, void *data)
     }
     double diameter = (radius * 2) + 1;
 
-    for (x = slice_row_start; x < slice_row_end; x++) {
+    int done = simd_blur_v(desc->src->planes[0],
+                           desc->dst->planes[0],
+                           desc->src->width,
+                           desc->src->height,
+                           radius,
+                           slice_row_start,
+                           slice_row_end,
+                           0);
+
+    for (x = slice_row_start + done; x < slice_row_end; x++) {
         uint8_t *first = desc->src->planes[0] + (x * step);
         uint8_t *last = first + (linesize * (desc->src->height - 1));
         uint8_t *s1 = first;
@@ -205,6 +224,15 @@ static int blur_h_proc_rgbx(int id, int index, int jobs, void *data)
     }
     double diameter = (radius * 2) + 1;
 
+    if (simd_blur_h(desc->src->planes[0],
+                    desc->dst->planes[0],
+                    desc->src->width,
+                    radius,
+                    slice_line_start,
+                    slice_line_end,
+                    1))
+        return 0;
+
     for (y = slice_line_start; y < slice_line_end; y++) {
         uint8_t *first = desc->src->planes[0] + (y * linesize);
         uint8_t *last = first + linesize - step;
@@ -275,7 +303,16 @@ static int blur_v_proc_rgbx(int id, int index, int jobs, void *data)
     }
     double diameter = (radius * 2) + 1;
 
-    for (x = slice_row_start; x < slice_row_end; x++) {
+    int done = simd_blur_v(desc->src->planes[0],
+                           desc->dst->planes[0],
+                           desc->src->width,
+                           desc->src->height,
+                           radius,
+                           slice_row_start,
+                           slice_row_end,
+                           1);
+
+    for (x = slice_row_start + done; x < slice_row_end; x++) {
         uint8_t *first = desc->src->planes[0] + (x * step);
         uint8_t *last = first + (linesize * (desc->src->height - 1));
         uint8_t *s1 = first;
